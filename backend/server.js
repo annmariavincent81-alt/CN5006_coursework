@@ -50,7 +50,45 @@ app.post('/api/patients/add', async (req, res) => {
   }
 });
 
-// --- Members 2, 3, and 4 will add their endpoints (1.6 - 1.11) below ---
+//task 1.6: POST - updating a single record. 
+app.post('/api/patients/update', async (req, res) => {
+  try {
+    const { PatientID, ...updateFields } = req.body;
+
+    if (!PatientID) {
+      return res.status(400).json({
+        message: 'PatientID is required to update a record'
+      });
+    }
+
+    // Convert numeric fields if they are included in the update
+    if (updateFields.Age !== undefined) updateFields.Age = Number(updateFields.Age);
+    if (updateFields.LengthOfStay !== undefined) updateFields.LengthOfStay = Number(updateFields.LengthOfStay);
+    if (updateFields.TreatmentCost !== undefined) updateFields.TreatmentCost = Number(updateFields.TreatmentCost);
+
+    const updatedPatient = await Patient.findOneAndUpdate(
+      { PatientID: PatientID },
+      { $set: updateFields },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedPatient) {
+      return res.status(404).json({
+        message: `No patient found with PatientID: ${PatientID}`
+      });
+    }
+
+    res.status(200).json({
+      message: 'Patient record updated successfully',
+      data: updatedPatient
+    });
+  } catch (err) {
+    res.status(400).json({
+      message: 'Error updating patient record',
+      error: err.message
+    });
+  }
+});
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
